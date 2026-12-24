@@ -1,0 +1,285 @@
+{
+	"info": {
+		"name": "FlipPlay API (Modul 6)",
+		"description": "Postman Collection untuk menguji seluruh endpoint REST API FlipPlay (Auth JWT, RBAC Creator, CRUD Media + File Upload, Koleksi Pengguna).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:8000/api",
+			"type": "string"
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"User Baru\",\n    \"email\": \"userbaru@flipplay.com\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/register",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "register"]
+						}
+					}
+				},
+				{
+					"name": "Login (Creator)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json.token || json.access_token) {",
+									"    pm.collectionVariables.set('token', json.token || json.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"creator@flipplay.com\",\n    \"password\": \"creator123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Login (User)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const json = pm.response.json();",
+									"if (json.token || json.access_token) {",
+									"    pm.collectionVariables.set('token', json.token || json.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"user@flipplay.com\",\n    \"password\": \"user123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/auth/login",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "login"]
+						}
+					}
+				},
+				{
+					"name": "Me",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/me",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "me"]
+						}
+					}
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"url": {
+							"raw": "{{base_url}}/auth/logout",
+							"host": ["{{base_url}}"],
+							"path": ["auth", "logout"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Media",
+			"item": [
+				{
+					"name": "List Media (Public)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": ["{{base_url}}"],
+							"path": ["media"]
+						}
+					}
+				},
+				{
+					"name": "Detail Media (Public)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/media/1",
+							"host": ["{{base_url}}"],
+							"path": ["media", "1"]
+						}
+					}
+				},
+				{
+					"name": "Create Media + Upload (Creator)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{ "key": "judul", "value": "Interstellar", "type": "text" },
+								{ "key": "jenis", "value": "Film", "type": "text" },
+								{ "key": "genre", "value": "Sci-Fi", "type": "text" },
+								{ "key": "thumbnail", "type": "file", "src": [] }
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": ["{{base_url}}"],
+							"path": ["media"]
+						}
+					}
+				},
+				{
+					"name": "Update Media + Upload (Creator, Method Spoofing)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{ "key": "_method", "value": "PATCH", "type": "text" },
+								{ "key": "judul", "value": "Interstellar (Updated)", "type": "text" },
+								{ "key": "jenis", "value": "Film", "type": "text" },
+								{ "key": "genre", "value": "Sci-Fi", "type": "text" },
+								{ "key": "thumbnail", "type": "file", "src": [] }
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/media/1",
+							"host": ["{{base_url}}"],
+							"path": ["media", "1"]
+						}
+					}
+				},
+				{
+					"name": "Delete Media (Creator)",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Authorization", "value": "Bearer {{token}}" }
+						],
+						"url": {
+							"raw": "{{base_url}}/media/1",
+							"host": ["{{base_url}}"],
+							"path": ["media", "1"]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Koleksi Pengguna",
+			"item": [
+				{
+					"name": "List Koleksi",
+					"request": {
+						"method": "GET",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/pengguna/1/koleksi",
+							"host": ["{{base_url}}"],
+							"path": ["pengguna", "1", "koleksi"]
+						}
+					}
+				},
+				{
+					"name": "Tambah Koleksi",
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/pengguna/1/koleksi/1",
+							"host": ["{{base_url}}"],
+							"path": ["pengguna", "1", "koleksi", "1"]
+						}
+					}
+				},
+				{
+					"name": "Hapus Koleksi",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{ "key": "Accept", "value": "application/json" }
+						],
+						"url": {
+							"raw": "{{base_url}}/pengguna/1/koleksi/1",
+							"host": ["{{base_url}}"],
+							"path": ["pengguna", "1", "koleksi", "1"]
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMediaRequest;
 use App\Http\Resources\MediaResource;
 use App\Models\Media;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class MediaController extends Controller
 {
@@ -16,14 +17,21 @@ class MediaController extends Controller
             ->when($request->filled('judul'), function ($query) use ($request) {
                 $query->where('judul', 'like', '%' . $request->judul . '%');
             })
-            ->get();
+            ->get(); //Eager Loading
 
         return MediaResource::collection($media);
     }
 
     public function store(StoreMediaRequest $request)
     {
-        $media = Media::create($request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('thumbnail')) {
+            $data['thumbnail'] = $request->file('thumbnail')
+                ->store('thumbnails', 'public');
+        }
+
+        $media = Media::create($data);
 
         return new MediaResource($media);
     }
@@ -37,7 +45,18 @@ class MediaController extends Controller
 
     public function update(UpdateMediaRequest $request, Media $media)
     {
-        $media->update($request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('thumbnail')) {
+            if ($media->thumbnail) {
+                Storage::disk('public')->delete($media->thumbnail);
+            }
+
+            $data['thumbnail'] = $request->file('thumbnail')
+                ->store('thumbnails', 'public');
+        }
+
+        $media->update($data);
 
         return new MediaResource($media);
     }
