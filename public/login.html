@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — FlipPlay</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Flip<span>Play</span></a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Beranda</a>
+                <a href="register.html" class="btn btn-primary btn-sm">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="auth-container">
+        <div class="panel">
+            <h1>Masuk ke FlipPlay</h1>
+            <p class="subtitle" style="margin-bottom: 1.25rem;">Gunakan akun <code>user</code> atau <code>creator</code> kamu.</p>
+
+            <div id="alert-box" class="alert hidden"></div>
+
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="contoh@flipplay.com" required>
+                    <span id="error-email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Masukkan password" required>
+                    <span id="error-password" class="field-error"></span>
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Login</button>
+            </form>
+
+            <div class="auth-footer">
+                Belum punya akun? <a href="register.html">Daftar sekarang</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        const form = document.querySelector('#login-form');
+        const submitBtn = document.querySelector('#submit-btn');
+        const alertBox = document.querySelector('#alert-box');
+
+        consumeFlashMessage(alertBox);
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            hideAlert(alertBox);
+            clearFieldErrors(form);
+
+            const email = form.email.value.trim();
+            const password = form.password.value;
+
+            if (!email || !password) {
+                if (!email) {
+                    form.querySelector('#error-email').textContent = 'Email wajib diisi.';
+                }
+                if (!password) {
+                    form.querySelector('#error-password').textContent = 'Password wajib diisi.';
+                }
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Memproses...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ email, password }),
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    if (response.status === 422 && result.errors) {
+                        showFieldErrors(form, result.errors);
+                    } else {
+                        showAlert(alertBox, result.message || 'Login gagal. Periksa email dan password.', 'error');
+                    }
+                    return;
+                }
+
+                const token = result.token || result.access_token;
+                if (!token) {
+                    showAlert(alertBox, 'Token tidak ditemukan pada respons server.', 'error');
+                    return;
+                }
+
+                let user = result.user;
+                if (!user) {
+                    localStorage.setItem('token', token);
+                    const meResult = await apiFetch('/auth/me', { skipAuthRedirect: true });
+                    user = meResult?.user;
+                }
+
+                setSession(token, user);
+
+                if (user?.role === 'creator') {
+                    window.location.href = 'creator.html';
+                } else {
+                    window.location.href = 'index.html';
+                }
+            } catch (error) {
+                showAlert(alertBox, `Gagal terhubung ke server: ${error.message}`, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        });
+    </script>
+</body>
+</html>

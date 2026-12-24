@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creator Studio — FlipPlay</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Flip<span>Play</span></a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Beranda</a>
+                <a href="creator.html" id="creator-studio-menu" class="nav-link active">Creator Studio</a>
+
+                <div id="nav-user" class="nav-user">
+                    <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Logout</button>
+                    <span id="nav-user-role" class="role-badge">creator</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>Creator Studio</h1>
+                <p class="subtitle">Kelola konten FlipPlay: tambah, ubah, hapus, dan unggah thumbnail.</p>
+            </div>
+        </div>
+
+        <div id="alert-box" class="alert hidden"></div>
+
+        <!-- Form Tambah / Edit Konten -->
+        <section class="panel">
+            <h2 id="form-title">Tambah Konten Baru</h2>
+            <form id="media-form" novalidate>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="judul">Judul</label>
+                        <input type="text" id="judul" name="judul" class="form-control" placeholder="Contoh: Interstellar">
+                        <span id="error-judul" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jenis">Jenis</label>
+                        <input type="text" id="jenis" name="jenis" class="form-control" placeholder="Contoh: Film / Series">
+                        <span id="error-jenis" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="genre">Genre</label>
+                        <input type="text" id="genre" name="genre" class="form-control" placeholder="Contoh: Sci-Fi">
+                        <span id="error-genre" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="thumbnail">Thumbnail (jpg, jpeg, png, webp, maks 2MB)</label>
+                        <input type="file" id="thumbnail" name="thumbnail" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <span id="error-thumbnail" class="field-error"></span>
+                        <div id="preview-box" class="preview-box hidden">
+                            <img id="preview-img" src="" alt="Preview thumbnail">
+                            <p class="muted-note">Kosongkan input file jika tidak ingin mengganti thumbnail saat edit.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" id="submit-btn" class="btn btn-primary">Simpan Konten</button>
+                    <button type="button" id="cancel-edit-btn" class="btn btn-secondary hidden">Batal Edit</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Daftar Konten -->
+        <section class="panel">
+            <h2>Daftar Konten FlipPlay</h2>
+            <div id="status-message" class="status-message">Memuat konten...</div>
+            <div class="table-wrap">
+                <table id="media-table" class="hidden">
+                    <thead>
+                        <tr>
+                            <th>Thumbnail</th>
+                            <th>Judul</th>
+                            <th>Jenis</th>
+                            <th>Genre</th>
+                            <th>URL File</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="media-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        if (guardCreatorPage()) {
+            renderNavigation();
+            initCreatorStudio();
+        }
+
+        function initCreatorStudio() {
+            const alertBox = document.querySelector('#alert-box');
+            const formTitle = document.querySelector('#form-title');
+            const form = document.querySelector('#media-form');
+            const submitBtn = document.querySelector('#submit-btn');
+            const cancelEditBtn = document.querySelector('#cancel-edit-btn');
+            const thumbnailInput = document.querySelector('#thumbnail');
+            const previewBox = document.querySelector('#preview-box');
+            const previewImg = document.querySelector('#preview-img');
+            const statusEl = document.querySelector('#status-message');
+            const tableEl = document.querySelector('#media-table');
+            const tbodyEl = document.querySelector('#media-tbody');
+
+            let editingId = null;
+            let mediaCache = [];
+
+            consumeFlashMessage(alertBox);
+
+            thumbnailInput.addEventListener('change', () => {
+                const file = thumbnailInput.files[0];
+                if (file) {
+                    previewImg.src = URL.createObjectURL(file);
+                    previewBox.classList.remove('hidden');
+                }
+            });
+
+            function resetFormMode() {
+                editingId = null;
+                form.reset();
+                clearFieldErrors(form);
+                formTitle.textContent = 'Tambah Konten Baru';
+                submitBtn.textContent = 'Simpan Konten';
+                cancelEditBtn.classList.add('hidden');
+                previewBox.classList.add('hidden');
+                previewImg.src = '';
+            }
+
+            function startEdit(item) {
+                editingId = item.id;
+                clearFieldErrors(form);
+                hideAlert(alertBox);
+                formTitle.textContent = `Edit Konten: ${item.judul}`;
+                submitBtn.textContent = 'Update Konten';
+                cancelEditBtn.classList.remove('hidden');
+
+                form.judul.value = item.judul || '';
+                form.jenis.value = item.jenis || '';
+                form.genre.value = item.genre || '';
+                thumbnailInput.value = '';
+
+                if (item.thumbnail_url) {
+                    previewImg.src = item.thumbnail_url;
+                    previewBox.classList.remove('hidden');
+                } else {
+                    previewBox.classList.add('hidden');
+                    previewImg.src = '';
+                }
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            async function loadMedia() {
+                statusEl.textContent = 'Memuat daftar konten...';
+                statusEl.classList.remove('hidden');
+                tableEl.classList.add('hidden');
+
+                try {
+                    const result = await apiFetch('/media');
+                    mediaCache = Array.isArray(result?.data) ? result.data : [];
+
+                    if (mediaCache.length === 0) {
+                        statusEl.textContent = 'Belum ada konten. Tambahkan konten pertamamu di form atas.';
+                        return;
+                    }
+
+                    statusEl.classList.add('hidden');
+                    tableEl.classList.remove('hidden');
+                    tbodyEl.innerHTML = mediaCache.map((item) => {
+                        const thumbCell = item.thumbnail_url
+                            ? `<img src="${escapeHtml(item.thumbnail_url)}" alt="${escapeHtml(item.judul)}" class="thumb-sm">`
+                            : `<span class="muted-note">-</span>`;
+
+                        const urlCell = item.thumbnail_url
+                            ? `<a href="${escapeHtml(item.thumbnail_url)}" target="_blank" rel="noopener" style="color:#fda4af;text-decoration:underline;">Buka File</a>`
+                            : `<span class="muted-note">-</span>`;
+
+                        return `
+                            <tr>
+                                <td>${thumbCell}</td>
+                                <td><strong>${escapeHtml(item.judul)}</strong></td>
+                                <td>${escapeHtml(item.jenis)}</td>
+                                <td>${escapeHtml(item.genre)}</td>
+                                <td>${urlCell}</td>
+                                <td>
+                                    <div style="display:flex;gap:0.4rem;">
+                                        <button type="button" class="btn btn-secondary btn-sm btn-edit" data-id="${item.id}">Edit</button>
+                                        <button type="button" class="btn btn-danger btn-sm btn-delete" data-id="${item.id}">Hapus</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    tbodyEl.querySelectorAll('.btn-edit').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            const item = mediaCache.find((m) => String(m.id) === btn.dataset.id);
+                            if (item) startEdit(item);
+                        });
+                    });
+
+                    tbodyEl.querySelectorAll('.btn-delete').forEach((btn) => {
+                        btn.addEventListener('click', () => deleteMedia(btn.dataset.id, btn));
+                    });
+                } catch (error) {
+                    statusEl.textContent = `Gagal memuat konten: ${error.message}`;
+                }
+            }
+
+            async function deleteMedia(id, btn) {
+                const item = mediaCache.find((m) => String(m.id) === String(id));
+                const confirmed = confirm(`Yakin ingin menghapus "${item?.judul || 'konten ini'}"? Tindakan ini tidak bisa dibatalkan.`);
+                if (!confirmed) return;
+
+                btn.disabled = true;
+                btn.textContent = 'Menghapus...';
+                hideAlert(alertBox);
+
+                try {
+                    await apiFetch(`/media/${id}`, { method: 'DELETE' });
+                    showAlert(alertBox, 'Konten berhasil dihapus.', 'success');
+                    if (editingId === Number(id)) {
+                        resetFormMode();
+                    }
+                    await loadMedia();
+                } catch (error) {
+                    if (error.status === 403) {
+                        showAlert(alertBox, 'Akses ditolak (403): Kamu tidak punya izin menghapus konten.', 'error');
+                    } else if (error.status === 404) {
+                        showAlert(alertBox, 'Konten tidak ditemukan, mungkin sudah dihapus sebelumnya.', 'error');
+                        await loadMedia();
+                    } else if (error.status !== 401) {
+                        showAlert(alertBox, `Gagal menghapus konten: ${error.message}`, 'error');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Hapus';
+                }
+            }
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                hideAlert(alertBox);
+                clearFieldErrors(form);
+
+                const formData = new FormData(form);
+                if (!thumbnailInput.files[0]) {
+                    formData.delete('thumbnail');
+                }
+
+                const isEdit = editingId !== null;
+                if (isEdit) {
+                    formData.append('_method', 'PATCH');
+                }
+
+                submitBtn.disabled = true;
+                submitBtn.textContent = isEdit ? 'Memperbarui...' : 'Menyimpan...';
+
+                try {
+                    const endpoint = isEdit ? `/media/${editingId}` : '/media';
+                    await apiFetch(endpoint, {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    showAlert(
+                        alertBox,
+                        isEdit ? 'Konten berhasil diperbarui!' : 'Konten baru berhasil ditambahkan!',
+                        'success'
+                    );
+                    resetFormMode();
+                    await loadMedia();
+                } catch (error) {
+                    if (error.status === 422 && error.body?.errors) {
+                        showFieldErrors(form, error.body.errors);
+                        showAlert(alertBox, 'Validasi gagal. Periksa pesan error di bawah setiap field.', 'error');
+                    } else if (error.status === 403) {
+                        showAlert(alertBox, 'Akses ditolak (403): Hanya akun creator yang dapat mengelola konten.', 'error');
+                    } else if (error.status !== 401) {
+                        showAlert(alertBox, `Gagal menyimpan konten: ${error.message}`, 'error');
+                    }
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = editingId !== null ? 'Update Konten' : 'Simpan Konten';
+                }
+            });
+
+            cancelEditBtn.addEventListener('click', resetFormMode);
+
+            loadMedia();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register — FlipPlay</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Flip<span>Play</span></a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link">Beranda</a>
+                <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="auth-container">
+        <div class="panel">
+            <h1>Daftar Akun FlipPlay</h1>
+            <p class="subtitle" style="margin-bottom: 1.25rem;">Akun baru otomatis memiliki role <code>user</code>.</p>
+
+            <div id="alert-box" class="alert hidden"></div>
+
+            <form id="register-form" novalidate>
+                <div class="form-group">
+                    <label for="name">Nama</label>
+                    <input type="text" id="name" name="name" class="form-control" placeholder="Nama lengkap" required>
+                    <span id="error-name" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" class="form-control" placeholder="contoh@flipplay.com" required>
+                    <span id="error-email" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="form-control" placeholder="Minimal 6 karakter" required>
+                    <span id="error-password" class="field-error"></span>
+                </div>
+
+                <button type="submit" id="submit-btn" class="btn btn-primary btn-block">Daftar</button>
+            </form>
+
+            <div class="auth-footer">
+                Sudah punya akun? <a href="login.html">Login di sini</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        const form = document.querySelector('#register-form');
+        const submitBtn = document.querySelector('#submit-btn');
+        const alertBox = document.querySelector('#alert-box');
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            hideAlert(alertBox);
+            clearFieldErrors(form);
+
+            const payload = {
+                name: form.name.value.trim(),
+                email: form.email.value.trim(),
+                password: form.password.value,
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Mendaftarkan...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify(payload),
+                });
+
+                const result = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    if (response.status === 422 && result.errors) {
+                        showFieldErrors(form, result.errors);
+                        showAlert(alertBox, 'Periksa kembali data yang kamu masukkan.', 'error');
+                    } else {
+                        showAlert(alertBox, result.message || 'Registrasi gagal.', 'error');
+                    }
+                    return;
+                }
+
+                sessionStorage.setItem('flash_success', 'Registrasi berhasil! Silakan login dengan akun baru kamu.');
+                window.location.href = 'login.html';
+            } catch (error) {
+                showAlert(alertBox, `Gagal terhubung ke server: ${error.message}`, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Daftar';
+            }
+        });
+    </script>
+</body>
+</html>
