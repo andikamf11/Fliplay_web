@@ -3,59 +3,26 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Models\Media;
-use App\Models\Pengguna;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Seed the application's database.
+     */
     public function run(): void
     {
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->call(CreatorSeeder::class);
 
-        Pengguna::firstOrCreate(
-            ['email' => 'andika@example.com'],
-            ['nama' => 'Andika']
-        );
-
-        Pengguna::firstOrCreate(
-            ['email' => 'budi@example.com'],
-            ['nama' => 'Budi']
-        );
-
-        Media::firstOrCreate(
-            ['judul' => 'The Raid: Redemption'],
+        $user = User::firstOrCreate(
+            ['email' => 'user@flipplay.com'],
             [
-                'jenis' => 'Film',
-                'genre' => 'Action',
+                'name' => 'User Demo FlipPlay',
+                'password' => Hash::make('user123'),
             ]
         );
-
-        Media::firstOrCreate(
-            ['judul' => 'Laskar Pelangi'],
-            [
-                'jenis' => 'Film',
-                'genre' => 'Drama',
-            ]
-        );
-
-        Media::firstOrCreate(
-            ['judul' => 'Pengabdi Setan'],
-            [
-                'jenis' => 'Film',
-                'genre' => 'Horor',
-            ]
-        );
-
-        Media::firstOrCreate(
-            ['judul' => 'One Piece'],
-            [
-                'jenis' => 'Series',
-                'genre' => 'Adventure',
-            ]
-        );
+        $user->role = 'user';
+        $user->save();
     }
 }

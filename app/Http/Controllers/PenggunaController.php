@@ -4,27 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Pengguna;
 use App\Models\Media;
-use Illuminate\Http\Request;
 
+//CUSTOM CRUD
 class PenggunaController extends Controller
 {
-    public function index()
-    {
-        return response()->json(Pengguna::all());
-    }
-
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'email' => 'required|email|unique:penggunas,email',
-        ]);
-
-        $pengguna = Pengguna::create($validated);
-
-        return response()->json($pengguna, 201);
-    }
-
     public function koleksi(Pengguna $pengguna)
     {
         return response()->json([
