@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlipPlay — Katalog Konten</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="index.html" class="brand">Flip<span>Play</span></a>
+            <div class="nav-links">
+                <a href="index.html" class="nav-link active">Beranda</a>
+                <a href="creator.html" id="creator-studio-menu" class="nav-link hidden">Creator Studio</a>
+
+                <div id="nav-guest" class="nav-links">
+                    <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
+                    <a href="register.html" class="btn btn-primary btn-sm">Register</a>
+                </div>
+
+                <div id="nav-user" class="nav-user hidden">
+                    <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Logout</button>
+                    <span id="nav-user-role" class="role-badge">user</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-header">
+            <div>
+                <h1>Katalog FlipPlay</h1>
+                <p class="subtitle">Daftar film, serial, dan konten pilihan langsung dari REST API Laravel.</p>
+            </div>
+            <form id="search-form" class="search-bar">
+                <input type="text" id="search-input" class="form-control" placeholder="Cari judul konten...">
+                <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+                <button type="button" id="reset-search-btn" class="btn btn-secondary btn-sm">Reset</button>
+            </form>
+        </div>
+
+        <div id="alert-box" class="alert hidden"></div>
+        <div id="status-message" class="status-message">Memuat konten...</div>
+        <div id="media-grid" class="media-grid"></div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="auth.js"></script>
+    <script>
+        const alertBox = document.querySelector('#alert-box');
+        const statusEl = document.querySelector('#status-message');
+        const gridEl = document.querySelector('#media-grid');
+        const searchForm = document.querySelector('#search-form');
+        const searchInput = document.querySelector('#search-input');
+        const resetBtn = document.querySelector('#reset-search-btn');
+
+        renderNavigation();
+        consumeFlashMessage(alertBox);
+
+        async function loadMedia(query = '') {
+            statusEl.textContent = 'Memuat konten FlipPlay...';
+            statusEl.classList.remove('hidden');
+            gridEl.innerHTML = '';
+
+            try {
+                const endpoint = query
+                    ? `/media?judul=${encodeURIComponent(query)}`
+                    : '/media';
+                const result = await apiFetch(endpoint);
+                const items = Array.isArray(result?.data) ? result.data : [];
+
+                if (items.length === 0) {
+                    statusEl.textContent = query
+                        ? `Tidak ada konten dengan judul "${query}".`
+                        : 'Belum ada konten FlipPlay yang tersedia.';
+                    return;
+                }
+
+                statusEl.classList.add('hidden');
+                gridEl.innerHTML = items.map((item) => {
+                    const title = escapeHtml(item.judul);
+                    const jenis = escapeHtml(item.jenis);
+                    const genre = escapeHtml(item.genre);
+                    const thumbHtml = item.thumbnail_url
+                        ? `<img class="media-thumb" src="${escapeHtml(item.thumbnail_url)}" alt="${title}">`
+                        : `<div class="media-thumb-placeholder">Tidak Ada Thumbnail</div>`;
+
+                    return `
+                        <article class="media-card">
+                            ${thumbHtml}
+                            <div class="media-body">
+                                <h3 class="media-title">${title}</h3>
+                                <div class="media-meta">
+                                    <span class="tag">${jenis}</span>
+                                    <span class="tag">${genre}</span>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            } catch (error) {
+                statusEl.textContent = `Gagal memuat data: ${error.message}`;
+            }
+        }
+
+        searchForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            loadMedia(searchInput.value.trim());
+        });
+
+        resetBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            loadMedia('');
+        });
+
+        loadMedia();
+    </script>
+</body>
+</html>
